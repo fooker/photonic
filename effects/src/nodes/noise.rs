@@ -31,6 +31,9 @@ where
 
     position: f64,
 
+    // A random seed used as offset between the noise index
+    seed: f64,
+
     noise: F,
 }
 
@@ -53,6 +56,7 @@ where
             shift: builder.unbound_attr("shift", self.shift)?,
             scale: builder.unbound_attr("scale", self.scale)?,
             position: 0.0,
+            seed: rand::random_range(10.0..100.0),
             noise: self.noise,
         });
     }
@@ -77,7 +81,15 @@ where
         self.position += ctx.duration.as_secs_f64() * speed as f64;
 
         out.update(|i, _| {
-            let hue = self.noise.get([self.position, i as f64 * stretch as f64]) * 360.0;
+            let nx = [self.position, i as f64 * stretch as f64];
+            let ny = [nx[0] + self.seed, nx[1] + self.seed];
+
+            let nx = self.noise.get(nx);
+            let ny = self.noise.get(ny);
+
+            let angle = f64::atan2(nx, ny);
+            let hue = (angle.rem_euclid(std::f64::consts::TAU) / std::f64::consts::TAU) * 360.0;
+
             Oklch::new(0.7, 0.3, (hue as f32 * scale + shift) % 360.0)
         });
 
